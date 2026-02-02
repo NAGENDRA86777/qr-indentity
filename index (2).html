@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pro QR Personal Generator</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --secondary: #a855f7;
+            --danger: #ff4757;
+            --success: #2ed573;
+            --glass: rgba(255, 255, 255, 0.05);
+            --border: rgba(255, 255, 255, 0.1);
+        }
+
+        * { 
+            margin: 0; 
+            padding: 0; 
+            box-sizing: border-box; 
+            font-family: 'Inter', sans-serif; 
+        }
+
+        body {
+            background: radial-gradient(circle at top right, #1e1b4b, #0f172a);
+            color: #f8fafc;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .main-container {
+            background: var(--glass);
+            backdrop-filter: blur(15px);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            width: 100%;
+            max-width: 1200px;
+            display: grid;
+            grid-template-columns: 1.2fr 0.8fr;
+            overflow: hidden;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        /* --- Input Side --- */
+        .input-side { 
+            padding: 40px; 
+            border-right: 1px solid var(--border); 
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        
+        h1 { 
+            font-size: 2rem; 
+            margin-bottom: 5px; 
+            background: linear-gradient(to right, #818cf8, #c084fc); 
+            -webkit-background-clip: text; 
+            -webkit-text-fill-color: transparent; 
+        }
+        .subtitle { 
+            color: #94a3b8; 
+            font-size: 0.9rem; 
+            margin-bottom: 30px; 
+        }
+
+        .form-grid { 
+            display: grid; 
+            grid-template-columns: 1fr 1fr; 
+            gap: 15px; 
+        }
+        .full-width { grid-column: span 2; }
+
+        .form-group { margin-bottom: 15px; }
+        label { 
+            display: block; 
+            margin-bottom: 6px; 
+            font-size: 0.75rem; 
+            color: #cbd5e1; 
+            text-transform: uppercase; 
+            letter-spacing: 0.05em; 
+        }
+        
+        input, textarea, select {
+            width: 100%;
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 10px 14px;
+            color: white;
+            font-size: 0.9rem;
+            transition: 0.3s;
+        }
+
+        input:focus, textarea:focus, select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+        }
+
+        .required { color: var(--danger); }
+
+        .section-title {
+            grid-column: span 2;
+            font-size: 1.2rem;
+            margin: 25px 0 15px 0;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--border);
+            color: #818cf8;
+        }
+
+        /* --- QR Side --- */
+        .qr-side { 
+            padding: 40px; 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            justify-content: center; 
+            text-align: center; 
+            background: rgba(0,0,0,0.1); 
+            position: relative;
+        }
+
+        .qr-frame {
+            background: white;
+            padding: 20px;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+            margin-bottom: 30px;
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            min-height: 280px;
+            min-width: 280px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        #qrcode {
+            width: 240px;
+            height: 240px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #qrcode img, #qrcode canvas {
+            width: 100% !important;
+            height: 100% !important;
+            max-width: 240px !important;
+            max-height: 240px !important;
+        }
+
+        /* Photo overlay on QR code - Hidden initially */
+        .qr-photo-overlay {
+            display: none;
+        }
+
+        /* --- UI Elements --- */
+        .btn-row { 
+            display: flex; 
+            gap: 12px; 
+            margin-top: 10px; 
+            width: 100%; 
+        }
+        .btn {
+            flex: 1; 
+            padding: 14px; 
+            border: none; 
+            border-radius: 12px;
+            font-weight: 600; 
+            cursor: pointer; 
+            transition: 0.2s;
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            gap: 8px;
+            font-size: 0.9rem;
+        }
+
+        .btn-generate { 
+            background: var(--primary); 
+            color: white; 
+        }
+        .btn-generate:hover { 
+            transform: translateY(-2px); 
+            box-shadow: 0 5px 15px rgba(99,102,241,0.4); 
+        }
+
+        .btn-download { 
+            background: var(--success); 
+            color: white; 
+        }
+        .btn-download:disabled { 
+            background: #4b5563; 
+            opacity: 0.5; 
+            cursor: not-allowed; 
+        }
+
+        .btn-clear { 
+            background: transparent; 
+            border: 1px solid var(--danger); 
+            color: var(--danger); 
+        }
+        .btn-clear:hover { 
+            background: var(--danger); 
+            color: white; 
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border: 1px solid var(--border);
+        }
+
+        .preview-box {
+            margin-top: 25px;
+            background: rgba(0,0,0,0.2);
+            padding: 15px;
+            border-radius: 12px;
+            font-size: 0.85rem;
+            color: #94a3b8;
+            max-height: 120px;
+            overflow-y: auto;
+            text-align: left;
+            border: 1px dashed var(--border);
+        }
+
+        /* Photo upload area */
+        .photo-upload {
+            grid-column: span 2;
+            background: rgba(0,0,0,0.1);
+            padding: 15px;
+            border-radius: 12px;
+            border: 2px dashed var(--border);
+            text-align: center;
+            margin-bottom: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .photo-upload:hover {
+            border-color: var(--primary);
+            background: rgba(99, 102, 241, 0.1);
+        }
+
+        .photo-upload.drag-over {
+            border-color: var(--success);
+            background: rgba(46, 213, 115, 0.1);
+        }
+
+        .photo-placeholder {
+            width: 120px;
+            height: 140px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 8px;
+            margin: 0 auto 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .photo-placeholder-icon {
+            font-size: 2.5rem;
+            color: #64748b;
+            margin-bottom: 8px;
+        }
+
+        .photo-preview {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: none;
+        }
+
+        .photo-controls {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px;
+            justify-content: center;
+        }
+
+        .photo-control-btn {
+            background: rgba(255,255,255,0.1);
+            border: 1px solid var(--border);
+            color: white;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .photo-control-btn:hover {
+            background: var(--primary);
+            border-color: var(--primary);
+        }
+
+        .optional-tag {
+            color: #94a3b8;
+            font-size: 0.7rem;
+            font-style: italic;
+            margin-left: 5px;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .placeholder-text {
+            color: #4b5563;
+            text-align: center;
+        }
+
+        .placeholder-text p:first-child {
+            font-size: 3rem;
+            margin-bottom: 10px;
+        }
+
+        .status-message {
+            position: absolute;
+            bottom: 10px;
+            left: 0;
+            right: 0;
+            font-size: 0.7rem;
+            color: var(--success);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .status-message.show {
+            opacity: 1;
+        }
+
+        @media (max-width: 850px) {
+            .main-container { grid-template-columns: 1fr; }
+            .input-side { border-right: none; border-bottom: 1px solid var(--border); }
+            .form-grid { grid-template-columns: 1fr; }
+            .full-width { grid-column: span 1; }
+            .section-title { grid-column: span 1; }
+            .qr-frame { min-height: 240px; min-width: 240px; }
+            #qrcode { width: 200px; height: 200px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="main-container">
+        <div class="input-side">
+            <h1>Identity QR</h1>
+            <p class="subtitle">Securely generate your personal information QR code.</p>
+            
+            <div class="form-grid">
+                <!-- Photo Upload -->
+                <div class="photo-upload full-width" id="photoUploadArea" onclick="document.getElementById('fileInput').click()">
+                    <div class="photo-placeholder">
+                        <div class="photo-placeholder-icon" id="placeholderIcon">📷</div>
+                        <span style="font-size: 0.8rem; color: #94a3b8;">Click or drag to upload photo</span>
+                        <span style="font-size: 0.7rem; color: #64748b; margin-top: 5px;">Recommended: Passport size</span>
+                        <img class="photo-preview" id="photoPreview" alt="Photo preview">
+                    </div>
+                    <label>Photograph <span class="optional-tag">Optional</span></label>
+                    <p style="font-size: 0.8rem; color: #94a3b8; margin-top: 5px;">
+                        Photo will be embedded in QR code
+                    </p>
+                    <input type="file" id="fileInput" class="file-input" accept="image/*" onchange="handleImageUpload(event)">
+                    
+                    <div class="photo-controls" id="photoControls" style="display: none;">
+                        <button class="photo-control-btn" onclick="changePhoto()">Change Photo</button>
+                        <button class="photo-control-btn" onclick="removePhoto()">Remove</button>
+                    </div>
+                </div>
+
+                <!-- Personal Information Section -->
+                <div class="section-title">I. Personal Information</div>
+                
+                <div class="form-group">
+                    <label>Full Name <span class="required">*</span></label>
+                    <input type="text" id="name" placeholder="John Smith" required>
+                </div>
+                
+                <div class="form-group">
+                    <label>Date of Birth <span class="required">*</span></label>
+                    <input type="date" id="dob" required>
+                </div>
+                
+                <div class="form-group">
+                    <label>Gender <span class="required">*</span></label>
+                    <select id="gender" required>
+                        <option value="">Select</option>
+                        <option value="Male">Male</option>
+                        <option value="Female">Female</option>
+                        <option value="Other">Other</option>
+                        <option value="Prefer not to say">Prefer not to say</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label>Nationality <span class="required">*</span></label>
+                    <input type="text" id="nationality" placeholder="e.g., American" required>
+                </div>
+                
+                <div class="form-group">
+                    <label>Religion <span class="optional-tag">Optional</span></label>
+                    <input type="text" id="religion" placeholder="e.g., Christianity">
+                </div>
+                
+                <div class="form-group">
+                    <label>Marital Status <span class="optional-tag">Optional</span></label>
+                    <select id="maritalStatus">
+                        <option value="">Select</option>
+                        <option value="Single">Single</option>
+                        <option value="Married">Married</option>
+                        <option value="Divorced">Divorced</option>
+                        <option value="Widowed">Widowed</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label>Blood Group <span class="optional-tag">Optional</span></label>
+                    <select id="bloodGroup">
+                        <option value="">Select</option>
+                        <option value="A+">A+</option>
+                        <option value="A-">A-</option>
+                        <option value="B+">B+</option>
+                        <option value="B-">B-</option>
+                        <option value="O+">O+</option>
+                        <option value="O-">O-</option>
+                        <option value="AB+">AB+</option>
+                        <option value="AB-">AB-</option>
+                        <option value="Unknown">Unknown</option>
+                    </select>
+                </div>
+                
+                <div class="form-group full-width">
+                    <label>Email Address <span class="required">*</span></label>
+                    <input type="email" id="email" placeholder="john@example.com" required>
+                </div>
+                
+                <div class="form-group full-width">
+                    <label>Phone Number <span class="required">*</span></label>
+                    <input type="tel" id="phone" placeholder="+1 234 567 890" required>
+                </div>
+                
+                <div class="form-group full-width">
+                    <label>Permanent Address <span class="required">*</span></label>
+                    <textarea id="permAddress" rows="2" placeholder="123 Street Name, City, Country" required></textarea>
+                </div>
+                
+                <div class="form-group full-width">
+                    <label>Correspondence Address <span class="optional-tag">(Same as permanent if left blank)</span></label>
+                    <textarea id="corrAddress" rows="2" placeholder="If different from permanent address"></textarea>
+                </div>
+                
+                <div class="form-group full-width">
+                    <label>School / Institution <span class="optional-tag">Optional</span></label>
+                    <input type="text" id="school" placeholder="Harvard University">
+                </div>
+
+                <!-- Family Background Section -->
+                <div class="section-title">II. Family Background</div>
+                
+                <div class="form-group">
+                    <label>Father's Name <span class="optional-tag">Optional</span></label>
+                    <input type="text" id="fatherName" placeholder="Father's full name">
+                </div>
+                
+                <div class="form-group">
+                    <label>Father's Occupation <span class="optional-tag">Optional</span></label>
+                    <input type="text" id="fatherOccupation" placeholder="Father's profession">
+                </div>
+                
+                <div class="form-group">
+                    <label>Mother's Name <span class="optional-tag">Optional</span></label>
+                    <input type="text" id="motherName" placeholder="Mother's full name">
+                </div>
+                
+                <div class="form-group">
+                    <label>Mother's Occupation <span class="optional-tag">Optional</span></label>
+                    <input type="text" id="motherOccupation" placeholder="Mother's profession">
+                </div>
+                
+                <div class="form-group full-width">
+                    <label>Parents' Contact Number <span class="optional-tag">Optional</span></label>
+                    <input type="tel" id="parentsPhone" placeholder="Parents' phone number">
+                </div>
+            </div>
+
+            <div class="btn-row">
+                <button onclick="generateQR()" class="btn btn-generate">⚡ Generate QR</button>
+                <button onclick="loadSampleData()" class="btn btn-secondary">Sample Data</button>
+            </div>
+
+            <div class="preview-box" id="previewText">
+                Preview: Awaiting data...
+            </div>
+        </div>
+
+        <div class="qr-side">
+            <div class="qr-frame" id="qrContainer">
+                <div id="qrcode"></div>
+                <div id="placeholderText" class="placeholder-text">
+                    <p>🔲</p>
+                    <p>Enter data and click generate</p>
+                </div>
+                <div class="qr-photo-overlay" id="qrPhotoOverlay"></div>
+                <div class="status-message" id="statusMessage"></div>
+            </div>
+
+            <div class="btn-row" style="max-width: 320px;">
+                <button id="dlBtn" onclick="downloadQR()" class="btn btn-download" disabled>
+                    <span>💾 Download QR</span>
+                </button>
+                <button onclick="resetAll()" class="btn btn-clear">🔄 Reset</button>
+            </div>
+            
+            <p style="margin-top: 20px; font-size: 0.75rem; color: #64748b;">
+                Privacy Note: All generation happens locally in your browser.
+            </p>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let currentQR = null;
+        let userPhoto = null;
+        let generatedQRData = null;
+        let combinedQRImage = null;
+
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeDragAndDrop();
+            setupFormValidation();
+            setDefaultDate();
+        });
+
+        // Set default date to 18 years ago
+        function setDefaultDate() {
+            const today = new Date();
+            const defaultDate = new Date(today.getFullYear() - 18, today.getMonth(), today.getDate());
+            document.getElementById('dob').valueAsDate = defaultDate;
+        }
+
+        // Initialize drag and drop for photo upload
+        function initializeDragAndDrop() {
+            const photoUploadArea = document.getElementById('photoUploadArea');
+            const fileInput = document.getElementById('fileInput');
+            
+            // Prevent default drag behaviors
+            ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+                photoUploadArea.addEventListener(eventName, preventDefaults, false);
+                document.body.addEventListener(eventName, preventDefaults, false);
+            });
+
+            function preventDefaults(e) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+
+            // Highlight drop area
+            ['dragenter', 'dragover'].forEach(eventName => {
+                photoUploadArea.addEventListener(eventName, highlight, false);
+            });
+
+            ['dragleave', 'drop'].forEach(eventName => {
+                photoUploadArea.addEventListener(eventName, unhighlight, false);
+            });
+
+            function highlight() {
+                photoUploadArea.classList.add('drag-over');
+            }
+
+            function unhighlight() {
+                photoUploadArea.classList.remove('drag-over');
+            }
+
+            // Handle drop
+            photoUploadArea.addEventListener('drop', handleDrop, false);
+
+            function handleDrop(e) {
+                const dt = e.dataTransfer;
+                const files = dt.files;
+                if (files.length > 0) {
+                    handleImageUpload({ target: { files: files } });
+                }
+            }
+        }
+
+        // Setup form validation
+        function setupFormValidation() {
+            const requiredFields = ['name', 'dob', 'gender', 'nationality', 'email', 'phone', 'permAddress'];
+            
+            requiredFields.forEach(fieldId => {
+                const field = document.getElementById(fieldId);
+                if (field) {
+                    field.addEventListener('blur', validateField);
+                }
+            });
+
+            // Update preview on input
+            document.querySelectorAll('input, textarea, select').forEach(input => {
+                input.addEventListener('input', updatePreview);
+            });
+        }
+
+        function validateField(e) {
+            const field = e.target;
+            const value = field.value.trim();
+            
+            if (field.hasAttribute('required') && !value) {
+                field.style.borderColor = 'var(--danger)';
+                return false;
+            }
+            
+            if (field.type === 'email' && value) {
+                const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                if (!emailRegex.test(value)) {
+                    field.style.borderColor = 'var(--danger)';
+                    return false;
+                }
+            }
+            
+            field.style.borderColor = '';
+            return true;
+        }
+
+        function updatePreview() {
+            const name = document.getElementById('name').value.trim() || '...';
+            const email = document.getElementById('email').value.trim() || '...';
+            const phone = document.getElementById('phone').value.trim() || '...';
+            
+            document.getElementById('previewText').innerHTML = 
+                `<strong>Preview:</strong> ${name} | ${email} | ${phone}<br>
+                 <small>Required fields marked with *</small>`;
+        }
+
+        // Handle image upload
+        function handleImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            // Validate file type
+            if (!file.type.match('image.*')) {
+                showStatus('Please upload an image file (JPEG, PNG, etc.)', 'error');
+                return;
+            }
+            
+            // Validate file size (5MB limit)
+            if (file.size > 5 * 1024 * 1024) {
+                showStatus('Image size should be less than 5MB', 'error');
+                return;
+            }
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                userPhoto = e.target.result;
+                const preview = document.getElementById('photoPreview');
+                const placeholderIcon = document.getElementById('placeholderIcon');
+                const photoControls = document.getElementById('photoControls');
+                
+                // Update preview
+                preview.src = userPhoto;
+                preview.style.display = 'block';
+                placeholderIcon.style.display = 'none';
+                photoControls.style.display = 'flex';
+                
+                showStatus('Photo uploaded successfully!', 'success');
+                
+                // If QR already exists, regenerate with photo
+                if (currentQR) {
+                    generateQR();
+                }
+            };
+            
+            reader.onerror = function() {
+                showStatus('Error reading image file', 'error');
+            };
+            
+            reader.readAsDataURL(file);
+        }
+
+        function changePhoto() {
+            document.getElementById('fileInput').click();
+        }
+
+        function removePhoto() {
+            userPhoto = null;
+            const preview = document.getElementById('photoPreview');
+            const placeholderIcon = document.getElementById('placeholderIcon');
+            const photoControls = document.getElementById('photoControls');
+            
+            preview.style.display = 'none';
+            preview.src = '';
+            placeholderIcon.style.display = 'block';
+            photoControls.style.display = 'none';
+            
+            showStatus('Photo removed', 'success');
+            
+            // Regenerate QR without photo if exists
+            if (currentQR) {
+                generateQR();
+            }
+        }
+
+        // Generate QR Code
+        function generateQR() {
+            // Validate required fields
+            if (!validateAllRequiredFields()) {
+                showStatus('Please fill in all required fields!', 'error');
+                return;
+            }
+            
+            // Get all form data
+            const data = collectFormData();
+            
+            // Format data for QR
+            const qrText = formatQRData(data);
+            generatedQRData = data;
+            
+            // Clear previous QR
+            document.getElementById('qrcode').innerHTML = "";
+            document.getElementById('placeholderText').style.display = "none";
+            
+            // Create QR code
+            currentQR = new QRCode(document.getElementById("qrcode"), {
+                text: qrText,
+                width: 240,
+                height: 240,
+                colorDark: "#000000",
+                colorLight: "#ffffff",
+                correctLevel: QRCode.CorrectLevel.Q, // High error correction for photo embedding
+                margin: 1
+            });
+            
+            // Wait for QR to render, then embed photo
+            setTimeout(() => {
+                if (userPhoto) {
+                    embedPhotoInQR();
+                } else {
+                    finalizeQRGeneration();
+                }
+            }, 100);
+        }
+
+        function validateAllRequiredFields() {
+            const requiredFields = ['name', 'dob', 'gender', 'nationality', 'email', 'phone', 'permAddress'];
+            
+            for (const fieldId of requiredFields) {
+                const field = document.getElementById(fieldId);
+                if (!field.value.trim()) {
+                    field.focus();
+                    return false;
+                }
+                
+                // Special validation for email
+                if (fieldId === 'email') {
+                    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                    if (!emailRegex.test(field.value.trim())) {
+                        field.focus();
+                        return false;
+                    }
+                }
+            }
+            
+            return true;
+        }
+
+        function collectFormData() {
+            return {
+                // Personal Information
+                name: document.getElementById('name').value.trim(),
+                dob: document.getElementById('dob').value,
+                gender: document.getElementById('gender').value,
+                nationality: document.getElementById('nationality').value.trim(),
+                religion: document.getElementById('religion').value.trim() || 'Not specified',
+                maritalStatus: document.getElementById('maritalStatus').value || 'Not specified',
+                bloodGroup: document.getElementById('bloodGroup').value || 'Not specified',
+                email: document.getElementById('email').value.trim(),
+                phone: document.getElementById('phone').value.trim(),
+                permAddress: document.getElementById('permAddress').value.trim(),
+                corrAddress: document.getElementById('corrAddress').value.trim() || 'Same as permanent',
+                school: document.getElementById('school').value.trim() || 'Not specified',
+                
+                // Family Background
+                fatherName: document.getElementById('fatherName').value.trim() || 'Not specified',
+                fatherOccupation: document.getElementById('fatherOccupation').value.trim() || 'Not specified',
+                motherName: document.getElementById('motherName').value.trim() || 'Not specified',
+                motherOccupation: document.getElementById('motherOccupation').value.trim() || 'Not specified',
+                parentsPhone: document.getElementById('parentsPhone').value.trim() || 'Not specified'
+            };
+        }
+
+        function formatQRData(data) {
+            // Create a structured format that's easy to parse
+            return `BEGIN:IDENTITY
+VERSION:1.0
+GENERATED:${new Date().toISOString()}
+NAME:${data.name}
+DOB:${data.dob}
+GENDER:${data.gender}
+NATIONALITY:${data.nationality}
+EMAIL:${data.email}
+PHONE:${data.phone}
+ADDRESS:${data.permAddress}
+SECONDARY_ADDRESS:${data.corrAddress}
+RELIGION:${data.religion}
+MARITAL_STATUS:${data.maritalStatus}
+BLOOD_GROUP:${data.bloodGroup}
+EDUCATION:${data.school}
+FATHER_NAME:${data.fatherName}
+FATHER_OCCUPATION:${data.fatherOccupation}
+MOTHER_NAME:${data.motherName}
+MOTHER_OCCUPATION:${data.motherOccupation}
+PARENTS_PHONE:${data.parentsPhone}
+END:IDENTITY`;
+        }
+
+        function embedPhotoInQR() {
+            if (!userPhoto || !currentQR) return;
+            
+            const qrContainer = document.getElementById('qrcode');
+            const qrImage = qrContainer.querySelector('img');
+            const qrCanvas = qrContainer.querySelector('canvas');
+            
+            if (!qrImage && !qrCanvas) return;
+            
+            // Create combined canvas
+            const combinedCanvas = document.createElement('canvas');
+            const ctx = combinedCanvas.getContext('2d');
+            
+            // Set canvas size
+            combinedCanvas.width = 240;
+            combinedCanvas.height = 240;
+            
+            // Draw QR code
+            const tempImage = new Image();
+            tempImage.onload = function() {
+                // Draw QR code
+                ctx.drawImage(tempImage, 0, 0, 240, 240);
+                
+                // Draw photo in center
+                const photoImg = new Image();
+                photoImg.onload = function() {
+                    // Save context
+                    ctx.save();
+                    
+                    // Create circular clipping path
+                    ctx.beginPath();
+                    ctx.arc(120, 120, 25, 0, Math.PI * 2);
+                    ctx.closePath();
+                    ctx.clip();
+                    
+                    // Draw photo
+                    ctx.drawImage(photoImg, 95, 95, 50, 50);
+                    
+                    // Restore context
+                    ctx.restore();
+                    
+                    // Draw border
+                    ctx.beginPath();
+                    ctx.arc(120, 120, 25, 0, Math.PI * 2);
+                    ctx.lineWidth = 2;
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.stroke();
+                    
+                    // Save the combined image
+                    combinedQRImage = combinedCanvas.toDataURL('image/png');
+                    
+                    // Replace QR with combined image
+                    qrContainer.innerHTML = '';
+                    const finalImg = document.createElement('img');
+                    finalImg.src = combinedQRImage;
+                    finalImg.alt = "QR Code with Photo";
+                    finalImg.style.width = '100%';
+                    finalImg.style.height = '100%';
+                    qrContainer.appendChild(finalImg);
+                    
+                    finalizeQRGeneration();
+                };
+                photoImg.src = userPhoto;
+            };
+            
+            if (qrImage) {
+                tempImage.src = qrImage.src;
+            } else if (qrCanvas) {
+                tempImage.src = qrCanvas.toDataURL();
+            }
+        }
+
+        function finalizeQRGeneration() {
+            document.getElementById('dlBtn').disabled = false;
+            
+            // Animation effect
+            const qrFrame = document.querySelector('.qr-frame');
+            qrFrame.style.transform = "scale(1.05)";
+            setTimeout(() => {
+                qrFrame.style.transform = "scale(1)";
+            }, 300);
+            
+            // Update preview
+            const name = generatedQRData.name;
+            const email = generatedQRData.email;
+            const phone = generatedQRData.phone;
+            
+            document.getElementById('previewText').innerHTML = 
+                `<strong>Generated Profile:</strong><br>
+                 Name: ${name}<br>
+                 Email: ${email}<br>
+                 Phone: ${phone}<br>
+                 ${userPhoto ? '✓ Photo embedded in QR' : 'No photo attached'}`;
+            
+            showStatus('QR Code generated successfully!', 'success');
+        }
+
+        // Download QR Code
+        function downloadQR() {
+            if (!currentQR && !combinedQRImage) {
+                showStatus('Please generate a QR code first', 'error');
+                return;
+            }
+            
+            const qrContainer = document.getElementById('qrcode');
+            const qrImage = qrContainer.querySelector('img');
+            
+            if (!qrImage) {
+                showStatus('QR code not found', 'error');
+                return;
+            }
+            
+            // Create download canvas with better quality
+            const downloadCanvas = document.createElement('canvas');
+            const ctx = downloadCanvas.getContext('2d');
+            
+            // Set canvas size
+            downloadCanvas.width = 400;
+            downloadCanvas.height = 400;
+            
+            const tempImage = new Image();
+            tempImage.onload = function() {
+                // Draw white background
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, downloadCanvas.width, downloadCanvas.height);
+                
+                // Draw QR code centered
+                const qrSize = 320;
+                const x = (downloadCanvas.width - qrSize) / 2;
+                const y = (downloadCanvas.height - qrSize) / 2;
+                ctx.drawImage(tempImage, x, y, qrSize, qrSize);
+                
+                // Create download link
+                const link = document.createElement('a');
+                const name = generatedQRData?.name?.replace(/\s+/g, '_') || 'IdentityQR';
+                const timestamp = new Date().getTime();
+                link.download = `IdentityQR_${name}_${timestamp}.png`;
+                link.href = downloadCanvas.toDataURL('image/png');
+                link.click();
+                
+                showStatus('QR Code downloaded successfully!', 'success');
+            };
+            
+            tempImage.src = qrImage.src;
+        }
+
+        // Load sample data
+        function loadSampleData() {
+            // Personal Information
+            document.getElementById('name').value = "Alexander Pierce";
+            document.getElementById('dob').value = "1995-06-12";
+            document.getElementById('gender').value = "Male";
+            document.getElementById('nationality').value = "British";
+            document.getElementById('religion').value = "Christian";
+            document.getElementById('maritalStatus').value = "Single";
+            document.getElementById('bloodGroup').value = "O+";
+            document.getElementById('email').value = "alex.p@tech.com";
+            document.getElementById('phone').value = "+44 7700 900077";
+            document.getElementById('permAddress').value = "South Kensington, London SW7 2AZ";
+            document.getElementById('corrAddress').value = "Flat 5B, 123 Park Lane, London W1K 7AA";
+            document.getElementById('school').value = "Imperial College London";
+            
+            // Family Background
+            document.getElementById('fatherName').value = "Richard Pierce";
+            document.getElementById('fatherOccupation').value = "Surgeon";
+            document.getElementById('motherName').value = "Eleanor Pierce";
+            document.getElementById('motherOccupation').value = "University Professor";
+            document.getElementById('parentsPhone').value = "+44 7700 900088";
+            
+            updatePreview();
+            generateQR();
+        }
+
+        // Reset all data
+        function resetAll() {
+            if(!confirm("Are you sure you want to clear all data?")) {
+                return;
+            }
+            
+            // Clear form fields
+            document.querySelectorAll('input, textarea, select').forEach(element => {
+                if (element.type === 'select-one') {
+                    element.selectedIndex = 0;
+                } else if (element.type === 'date') {
+                    setDefaultDate();
+                } else if (element.type !== 'file') {
+                    element.value = '';
+                }
+            });
+            
+            // Remove photo
+            removePhoto();
+            
+            // Clear QR
+            const qrContainer = document.getElementById('qrcode');
+            qrContainer.innerHTML = '';
+            document.getElementById('placeholderText').style.display = "block";
+            
+            // Reset buttons
+            document.getElementById('dlBtn').disabled = true;
+            
+            // Reset preview
+            document.getElementById('previewText').innerText = "Preview: Awaiting data...";
+            
+            // Reset variables
+            currentQR = null;
+            userPhoto = null;
+            generatedQRData = null;
+            combinedQRImage = null;
+            
+            showStatus('All data cleared', 'success');
+        }
+
+        // Show status message
+        function showStatus(message, type = 'info') {
+            const statusEl = document.getElementById('statusMessage');
+            statusEl.textContent = message;
+            statusEl.className = 'status-message';
+            
+            switch(type) {
+                case 'success':
+                    statusEl.style.color = 'var(--success)';
+                    break;
+                case 'error':
+                    statusEl.style.color = 'var(--danger)';
+                    break;
+                case 'info':
+                    statusEl.style.color = '#818cf8';
+                    break;
+            }
+            
+            statusEl.classList.add('show');
+            
+            // Auto-hide after 3 seconds
+            setTimeout(() => {
+                statusEl.classList.remove('show');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
